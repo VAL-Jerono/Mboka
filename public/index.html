@@ -118,7 +118,7 @@ function boot(){$('#lock').hidden=true;$('#app').hidden=false;$('#tabs').hidden=
  show('today');loadStatus()}
 async function unlock(){secret=$('#pw').value;$('#lockerr').textContent='';
  try{await loadStatus(true);sessionStorage.setItem('s',secret);boot()}catch(e){$('#lockerr').textContent=e.status===401?'That secret is not correct.':e.message}}
-$('#unlock').onclick=unlock;$('#pw').onkeydown=e=>e.key==='Enter'&&unlock();
+$('#unlock').onclick=unlock;$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
 const state=t=>/^(Problem|Not read|Page returned|PORTFOLIO_URL not)/.test(t)?'bad':'ok';
 async function loadStatus(quiet){
  $('#status').replaceChildren(el('p',{},'Checking your setup...'));
