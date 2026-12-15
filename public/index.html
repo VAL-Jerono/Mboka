@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent Ladder</title>
+<style>:root{color-scheme:light dark}body{font:16px/1.5 Arial,sans-serif;max-width:720px;margin:auto;padding:24px}input,select,textarea,button{font:inherit;padding:8px;margin:4px 0;width:100%;box-sizing:border-box}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<h1>Agent Ladder</h1>
+<input id="s" type="password" placeholder="CRON_SECRET" aria-label="CRON_SECRET">
+<h2>Explore the levels</h2><p>Nothing is sent from this section.</p>
+<select id="l" aria-label="Level"><option value="1">1 Generate</option><option value="2">2 Converse</option><option value="3">3 Ground</option><option value="4">4 Use tools</option><option value="5" selected>5 Plan</option></select>
+<textarea id="a" rows="8" placeholder="Paste a job advert"></textarea>
+<input id="f" placeholder="Level 2 and above: optional feedback, eg shorten the letter" aria-label="Feedback">
+<button id="t">Try this level</button>
+<h2>Level 6 Act</h2><button id="r">Run the agent now</button><button id="v">Check which job sites are reachable</button>
+<pre id="o" aria-live="polite"></pre>
+<script>
+async function call(url,body){o.textContent='Working, this can take a few minutes...';
+ try{const res=await fetch(url,{method:body?'POST':'GET',headers:{authorization:'Bearer '+s.value,'content-type':'application/json'},body:body&&JSON.stringify(body)});
+  const d=await res.json();
+  o.textContent=d.trace?[d.trace.join('\n')+'\nModels used: '+JSON.stringify(d.models),'Unsupported: '+(d.unsupported?.join('; ')||(d.trace.some(x=>x[0]==='3')?'none':'not checked')),'SUBJECT: '+d.subject,d.cover_letter,d.cv].join('\n\n'):JSON.stringify(d,null,2)}
+ catch(e){o.textContent='The request failed or timed out. Check the Vercel logs.'}}
+t.onclick=()=>call('/api/try',{advert:a.value,level:l.value,feedback:+l.value>1?f.value:''});
+r.onclick=()=>call('/api/run');v.onclick=()=>call('/api/try');
+</script></html>

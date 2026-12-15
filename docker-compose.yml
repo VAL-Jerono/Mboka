@@ -1,0 +1,8 @@
+services:
+  mboka:
+    build: .
+    env_file: .env
+    ports: ["3000:3000"]
+    volumes: ["./data:/data"]   # your CV goes in data/cv, the tracker copy appears in data/tracker
+    extra_hosts: ["host.docker.internal:host-gateway"]   # lets the container reach Ollama on your computer
+    restart: unless-stopped
