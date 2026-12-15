@@ -10,6 +10,10 @@ import { loadTracker, saveTracker, toDocx } from '../lib/files.js';
 const MAX_EVAL = 8, MAX_APPLY = 3;
 
 export default async function handler(req, res) {
+  try { return await main(req, res); } catch (e) { console.error(e); return res.status(500).json({ error: e.message }); }
+}
+
+async function main(req, res) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'Unauthorised' });
 

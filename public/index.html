@@ -1,20 +1,175 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent Ladder</title>
-<style>:root{color-scheme:light dark}body{font:16px/1.5 Arial,sans-serif;max-width:720px;margin:auto;padding:24px}input,select,textarea,button{font:inherit;padding:8px;margin:4px 0;width:100%;box-sizing:border-box}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>
-<h1>Agent Ladder</h1>
-<input id="s" type="password" placeholder="CRON_SECRET" aria-label="CRON_SECRET">
-<h2>Explore the levels</h2><p>Nothing is sent from this section.</p>
-<select id="l" aria-label="Level"><option value="1">1 Generate</option><option value="2">2 Converse</option><option value="3">3 Ground</option><option value="4">4 Use tools</option><option value="5" selected>5 Plan</option></select>
-<textarea id="a" rows="8" placeholder="Paste a job advert"></textarea>
-<input id="f" placeholder="Level 2 and above: optional feedback, eg shorten the letter" aria-label="Feedback">
-<button id="t">Try this level</button>
-<h2>Level 6 Act</h2><button id="r">Run the agent now</button><button id="v">Check which job sites are reachable</button>
-<pre id="o" aria-live="polite"></pre>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mboka, your job agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%8F%A1%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#f6f1e9;--card:#fffdf9;--ink:#1f2430;--mute:#5d6472;--line:#e3dacb;--acc:#b4501f;--on:#fff;--ok:#2f7d4f;--warn:#9a6200;--bad:#b3261e;--tint:#f0e6d6}
+@media(prefers-color-scheme:dark){:root{--bg:#14161c;--card:#1c2028;--ink:#ece8e0;--mute:#a5a9b3;--line:#2d323d;--acc:#f08a5d;--on:#1a1209;--ok:#6cc58f;--warn:#e0a53a;--bad:#f2837b;--tint:#262b36}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",Arial,sans-serif}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0;line-height:1.2}
+h2{font-size:1.5rem;margin-bottom:6px}h3{font-size:1.1rem}
+p{margin:0 0 10px;color:var(--mute)}
+.wrap{max-width:960px;margin:auto;padding:20px 16px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0 16px}
+.brand{font:600 1.8rem Fraunces,Georgia,serif}.brand span{color:var(--acc)}
+nav{display:flex;gap:4px;flex-wrap:wrap;background:var(--tint);padding:4px;border-radius:12px}
+nav button{border:0;background:none;color:var(--ink);font:inherit;padding:10px 16px;border-radius:9px;cursor:pointer;min-height:44px}
+nav button[aria-selected="true"]{background:var(--card);font-weight:700;box-shadow:0 1px 3px #0003}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.stat b{display:block;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.stat div{overflow-wrap:anywhere}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--mute)}
+.ok{background:var(--ok)}.warn{background:var(--warn)}.bad{background:var(--bad)}
+button.primary{background:var(--acc);color:var(--on);border:0;border-radius:10px;font:inherit;font-weight:700;padding:12px 22px;min-height:46px;cursor:pointer}
+button.ghost{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;font:inherit;padding:6px 12px;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px}
+label{font-weight:700;display:block;margin:12px 0 4px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pills button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font:inherit;padding:8px 14px;cursor:pointer;min-height:44px}
+.pills button[aria-pressed="true"]{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.82rem;background:var(--tint)}
+.b-Applied,.b-Interview1,.b-Interview2,.b-Gotthejob{background:var(--ok);color:var(--on)}
+.b-Manualaction{background:var(--warn);color:var(--on)}.b-Reject{background:var(--bad);color:var(--on)}
+.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.8rem;text-transform:uppercase;color:var(--mute)}
+.bar{height:8px;background:var(--tint);border-radius:4px;min-width:60px}.bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;margin:8px 0}
+.err{color:var(--bad);font-weight:700}
+.steps{counter-reset:s;list-style:none;margin:0;padding:0}
+.steps li{counter-increment:s;margin:10px 0;padding:12px 14px;border-left:6px solid var(--acc);background:var(--card);border-radius:0 12px 12px 0;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.steps li:nth-child(2){margin-left:14px}.steps li:nth-child(3){margin-left:28px}.steps li:nth-child(4){margin-left:42px}.steps li:nth-child(5){margin-left:56px}.steps li:nth-child(6){margin-left:70px}
+.steps b::before{content:"Level " counter(s) ": "}
+.prog{height:6px;background:var(--tint);border-radius:3px;overflow:hidden;margin:12px 0}.prog i{display:block;width:35%;height:100%;background:var(--acc);animation:sl 1.2s infinite ease-in-out}
+@keyframes sl{0%{margin-left:-35%}100%{margin-left:100%}}
+@media(prefers-reduced-motion:reduce){.prog i{animation:none;width:100%}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body><div class="wrap">
+<header><div class="brand">Mboka<span>.</span></div>
+<nav role="tablist" id="tabs" hidden></nav></header>
+
+<main id="lock" class="card" style="max-width:440px;margin:60px auto">
+<h2>Welcome home</h2><p>Enter your CRON_SECRET to open your job agent. It stays in this browser tab only.</p>
+<label for="pw">Secret</label><input id="pw" type="password" autocomplete="current-password">
+<p id="lockerr" class="err" role="alert"></p><button class="primary" id="unlock">Unlock</button></main>
+
+<main id="app" hidden>
+<section id="t-today">
+<h2>Today</h2><p>Your agent checks for jobs every morning. You can also run it yourself.</p>
+<div class="grid" id="status"></div>
+<div class="card"><h3>Run the agent</h3>
+<p id="runhelp">It reads new job emails and job sites, checks up to 8 jobs against your CV and prepares up to 3 applications.</p>
+<button class="primary" id="run">Run the agent now</button>
+<div id="runout" aria-live="polite"></div></div>
+<div class="card"><h3>Job sources</h3><div class="tablewrap" id="sources"></div></div>
+</section>
+
+<section id="t-try" hidden>
+<h2>Try a job</h2><p>Paste any advert and see what each level of the agent adds. Nothing is sent from here.</p>
+<div class="card">
+<div class="pills" id="levels" role="group" aria-label="Level"></div>
+<p id="leveldesc" style="margin-top:10px"></p>
+<label for="advert">Job advert</label><textarea id="advert" rows="9" placeholder="Paste the full job advert here"></textarea>
+<div id="fb"><label for="feedback">Your feedback (optional)</label><input id="feedback" placeholder="For example: shorten the letter and stress my insurance work"></div>
+<p></p><button class="primary" id="tryit">Try this level</button>
+<div id="tryout" aria-live="polite"></div></div>
+</section>
+
+<section id="t-jobs" hidden>
+<h2>Jobs</h2><p>Everything the agent has found, from your tracker. Update statuses in the Excel file, then reply to the tracker email.</p>
+<div class="pills" id="filters"></div><div class="card"><div class="tablewrap" id="jobs"></div></div>
+</section>
+
+<section id="t-guide" hidden>
+<h2>How it works</h2><p>Each level adds one new ability. The daily run uses all except Level 2, which needs you.</p>
+<ol class="steps">
+<li><b>Generate</b><br>Scores the job and drafts a CV and cover letter.</li>
+<li><b>Converse</b><br>Revises the draft from your feedback. Available on the Try a job page.</li>
+<li><b>Ground</b><br>Checks every claim against your CV and portfolio.</li>
+<li><b>Use tools</b><br>Measures how many of the advert's keywords your CV covers.</li>
+<li><b>Plan</b><br>Fixes problems once and checks again.</li>
+<li><b>Act</b><br>Saves drafts in Gmail (or sends them if auto-send is on) and updates your tracker.</li></ol>
+<div class="card"><h3>Your routine</h3><p>Daily: the agent runs and emails you the tracker. Monday: a summary and follow-up list arrives. Reply to it with your updated Excel file. Always read a draft before you send it.</p></div>
+</section>
+</main></div>
 <script>
-async function call(url,body){o.textContent='Working, this can take a few minutes...';
- try{const res=await fetch(url,{method:body?'POST':'GET',headers:{authorization:'Bearer '+s.value,'content-type':'application/json'},body:body&&JSON.stringify(body)});
-  const d=await res.json();
-  o.textContent=d.trace?[d.trace.join('\n')+'\nModels used: '+JSON.stringify(d.models),'Unsupported: '+(d.unsupported?.join('; ')||(d.trace.some(x=>x[0]==='3')?'none':'not checked')),'SUBJECT: '+d.subject,d.cover_letter,d.cv].join('\n\n'):JSON.stringify(d,null,2)}
- catch(e){o.textContent='The request failed or timed out. Check the Vercel logs.'}}
-t.onclick=()=>call('/api/try',{advert:a.value,level:l.value,feedback:+l.value>1?f.value:''});
-r.onclick=()=>call('/api/run');v.onclick=()=>call('/api/try');
-</script></html>
+const $=s=>document.querySelector(s);
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a))n==='class'?e.className=v:n.startsWith('on')?e.addEventListener(n.slice(2),v):e.setAttribute(n,v);e.append(...k.flat().filter(x=>x!=null&&x!==false));return e};
+let secret=sessionStorage.getItem('s')||'',info=null;
+async function api(url,body){
+ let r;try{r=await fetch(url,{method:body?'POST':'GET',headers:{authorization:'Bearer '+secret,'content-type':'application/json'},body:body&&JSON.stringify(body)})}
+ catch{throw Object.assign(new Error('Could not reach the server. Is it running?'),{status:0})}
+ const t=await r.text();let d;try{d=JSON.parse(t)}catch{d={error:t.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,200)||'Empty reply'}}
+ if(!r.ok)throw Object.assign(new Error(d.error||'Error '+r.status),{status:r.status});return d}
+const TABS=[['today','Today'],['try','Try a job'],['jobs','Jobs'],['guide','How it works']];
+function show(id){TABS.forEach(([k])=>{$('#t-'+k).hidden=k!==id});[...$('#tabs').children].forEach(b=>b.setAttribute('aria-selected',b.dataset.k===id));if(id==='jobs')loadJobs()}
+function boot(){$('#lock').hidden=true;$('#app').hidden=false;$('#tabs').hidden=false;
+ $('#tabs').replaceChildren(...TABS.map(([k,l])=>el('button',{role:'tab','data-k':k,onclick:()=>show(k)},l)),el('button',{onclick:()=>{sessionStorage.clear();location.reload()}},'Lock'));
+ show('today');loadStatus()}
+async function unlock(){secret=$('#pw').value;$('#lockerr').textContent='';
+ try{await loadStatus(true);sessionStorage.setItem('s',secret);boot()}catch(e){$('#lockerr').textContent=e.status===401?'That secret is not correct.':e.message}}
+$('#unlock').onclick=unlock;$('#pw').onkeydown=e=>e.key==='Enter'&&unlock();
+const state=t=>/^(Problem|Not read|Page returned|PORTFOLIO_URL not)/.test(t)?'bad':'ok';
+async function loadStatus(quiet){
+ $('#status').replaceChildren(el('p',{},'Checking your setup...'));
+ info=await api('/api/try');
+ const ok=Array.isArray(info.sources)?info.sources.filter(s=>s.ok==='yes').length:0,n=Array.isArray(info.sources)?info.sources.length:0;
+ const card=(l,t,s)=>el('div',{class:'stat'},el('b',{},l),el('div',{},el('span',{class:'dot '+s}),t));
+ $('#status').replaceChildren(
+  card('Models',info.models.join(', ')||'None set. Add a model key.',info.models.length?'ok':'bad'),
+  card('CV',info.cv,state(info.cv)),card('Portfolio',info.portfolio,state(info.portfolio)),
+  card('Mailbox',info.mailbox,state(info.mailbox)),
+  card('Job sites',Array.isArray(info.sources)?`${ok} of ${n} reachable`:info.sources,ok===n&&n?'ok':'warn'),
+  card('Sending',info.autoSend?'Auto-send is ON':'Auto-send is off, drafts only',info.autoSend?'warn':'ok'));
+ $('#sources').replaceChildren(Array.isArray(info.sources)?el('table',{},el('tr',{},...['Site','Reachable','Listings','Matching your keywords'].map(h=>el('th',{},h))),
+  ...info.sources.map(s=>el('tr',{},el('td',{},s.source),el('td',{},s.ok==='yes'?'Yes':s.ok),el('td',{},s.fetched),el('td',{},s.matched)))):el('p',{},String(info.sources)));
+ $('#runhelp').textContent=info.autoSend?'Auto-send is ON: applications that need only a CV and letter are emailed straight away.':'Auto-send is off: prepared applications are saved in your Gmail Drafts for you to review.'}
+$('#run').onclick=async()=>{const b=$('#run'),o=$('#runout');b.disabled=true;let t=0;
+ const tm=setInterval(()=>o.querySelector('.t')&&(o.querySelector('.t').textContent=`Working, ${++t}s. This can take a few minutes.`),1000);
+ o.replaceChildren(el('div',{class:'prog'},el('i')),el('p',{class:'t'},'Working...'));
+ try{const d=await api('/api/run');o.replaceChildren(el('div',{class:'grid'},
+  ...[['Listings found',d.found],['Checked',d.checked],['Prepared',d.prepared],['Models used',Object.entries(d.models||{}).map(([k,v])=>k+' '+v).join(', ')||'none']].map(([l,v])=>el('div',{class:'stat'},el('b',{},l),el('div',{},String(v))))),
+  el('p',{style:'margin-top:10px'},d.prepared?'Done. Open the Jobs tab, then review your Gmail Drafts.':'Done. Nothing new matched this time.'))}
+ catch(e){o.replaceChildren(el('p',{class:'err',role:'alert'},'The run failed: '+e.message))}
+ clearInterval(tm);b.disabled=false};
+const LV=[['Generate','One request, one answer.'],['Converse','Revises using your feedback.'],['Ground','Checks claims against your CV.'],['Use tools','Counts keyword coverage.'],['Plan','Fixes problems and checks again.']];
+let lvl=5;
+function drawLevels(){$('#levels').replaceChildren(...LV.map(([n],i)=>el('button',{'aria-pressed':String(lvl===i+1),onclick:()=>{lvl=i+1;drawLevels()}},`${i+1} ${n}`)));
+ $('#leveldesc').textContent=`Level ${lvl}: ${LV[lvl-1][1]}`;$('#fb').hidden=lvl<2}
+drawLevels();
+const copy=(t,b)=>navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)});
+const block=(title,text)=>{const b=el('button',{class:'ghost'},'Copy');b.onclick=()=>copy(text,b);return el('div',{},el('div',{style:'display:flex;justify-content:space-between;align-items:center'},el('h3',{},title),b),el('pre',{},text))};
+$('#tryit').onclick=async()=>{const b=$('#tryit'),o=$('#tryout');if(!$('#advert').value.trim()){o.replaceChildren(el('p',{class:'err'},'Paste a job advert first.'));return}
+ b.disabled=true;o.replaceChildren(el('div',{class:'prog'},el('i')),el('p',{},'Reading the advert and your CV...'));
+ try{const d=await api('/api/try',{advert:$('#advert').value,level:lvl,feedback:lvl>1?$('#feedback').value:''});
+  o.replaceChildren(el('h3',{style:'margin-top:14px'},`${d.title||'Job'} at ${d.company||'unknown'}`),
+   el('p',{},`Fit ${d.fit}/100. ${d.fit<70?'Below 70, so the agent would skip this job.':'The agent would pursue this job.'}`),
+   el('ol',{},...d.trace.map(x=>el('li',{},x))),
+   d.unsupported?.length?el('p',{class:'err'},'Claims to check: '+d.unsupported.join('; ')):null,
+   d.cover_letter?block('Cover letter (email) '+(d.subject?'with subject: '+d.subject:''),d.cover_letter):null,d.cv?block('Tailored CV',d.cv):null,
+   el('p',{},'Models used: '+Object.entries(d.models||{}).map(([k,v])=>k+' '+v).join(', ')))}
+ catch(e){o.replaceChildren(el('p',{class:'err',role:'alert'},'This failed: '+e.message))}b.disabled=false};
+let rows=[],filter='All';
+async function loadJobs(){const box=$('#jobs');box.replaceChildren(el('p',{},'Loading your tracker...'));
+ try{rows=(await api('/api/jobs')).rows;drawJobs()}catch(e){box.replaceChildren(el('p',{class:'err'},e.message))}}
+function drawJobs(){const sts=['All',...new Set(rows.map(r=>r.Status))];
+ $('#filters').replaceChildren(...sts.map(s=>el('button',{'aria-pressed':String(filter===s),onclick:()=>{filter=s;drawJobs()}},s==='All'?`All (${rows.length})`:`${s} (${rows.filter(r=>r.Status===s).length})`)));
+ const list=rows.filter(r=>filter==='All'||r.Status===filter);
+ $('#jobs').replaceChildren(list.length?el('table',{},el('tr',{},...['Date','Job','Fit','Keywords','Status','Apply'].map(h=>el('th',{},h))),
+  ...list.map(r=>el('tr',{},el('td',{},r.Date),el('td',{},el('b',{},r.Title),el('br'),r.Company,r.Notes?el('div',{class:'err'},r.Notes):null,r['Extra requirements']?el('div',{},'Needs: '+r['Extra requirements']):null),
+   el('td',{},r.Fit,el('div',{class:'bar'},el('i',{style:`width:${Math.min(+r.Fit||0,100)}%`}))),el('td',{},r['ATS %']?r['ATS %']+'%':''),
+   el('td',{},el('span',{class:'badge b-'+r.Status.replace(/\W/g,'')},r.Status)),
+   el('td',{},r.Email||'',r.Link&&/^https?:/.test(r.Link)?el('div',{},el('a',{href:r.Link,target:'_blank',rel:'noopener'},'Open advert')):null))))
+  :el('p',{},'Nothing here yet. Run the agent from the Today tab.'))}
+if(secret)loadStatus().then(boot).catch(()=>{sessionStorage.clear()});
+</script></body></html>

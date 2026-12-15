@@ -123,6 +123,7 @@ This is an **agentic workflow**: our code decides the order of the steps. A full
 | Date | Problem met | Concept learned | What we changed | Result |
 |---|---|---|---|---|
 | 14 Dec 2026 | One prompt cannot check itself | The ladder from generation to action | Added grounding and revision | Not yet tested live |
+| 15 Dec 2026 | The first interface hid errors and was hard to use | Interface design and clear error messages | Rebuilt the site with status cards, tabs and a jobs table | Not yet tested |
 | 15 Dec 2026 | The app should run on any platform | Containers, one codebase with several entry points | Added Docker and a local server | Not yet tested |
 | 15 Dec 2026 | One free model can run out of quota | Failover between providers | Added Gemini then Groq fallback | Not yet tested live |
 

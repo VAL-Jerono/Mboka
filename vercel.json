@@ -1,1 +1,5 @@
-{"crons":[{"path":"/api/run","schedule":"0 4 * * *"}],"functions":{"api/*.js":{"maxDuration":300}}}
+{
+  "framework": null,
+  "crons": [{ "path": "/api/run", "schedule": "0 4 * * *" }],
+  "functions": { "api/*.js": { "maxDuration": 300 } }
+}
