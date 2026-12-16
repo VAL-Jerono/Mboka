@@ -1,1 +1,7 @@
 .env
+.DS_Store
+node_modules/
+/data/state.json
+/data/tracker/
+/data/cv/*
+!/data/cv/.gitkeep

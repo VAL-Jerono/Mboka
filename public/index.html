@@ -85,6 +85,17 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px 
 <div id="tryout" aria-live="polite"></div></div>
 </section>
 
+<section id="t-listings" hidden>
+<h2>Listings</h2><p>Refresh current job-site and recent email listings, then compare each job with your CV. ATS coverage is the share of job keywords found in your CV, not an employer's actual ATS score. If AI limits are reached, keyword-only scoring is used instead.</p>
+<div class="card">
+<div class="grid"><div><button class="primary" id="refresh-listings">Refresh and score listings</button></div>
+<div><label for="listing-search">Search listings</label><input id="listing-search" placeholder="Job title, company, source or keyword"></div></div>
+<p id="listings-summary" aria-live="polite"></p>
+<div class="pills" id="listing-filters"></div>
+<div class="tablewrap" id="listing-table" aria-live="polite"></div>
+</div>
+</section>
+
 <section id="t-jobs" hidden>
 <h2>Jobs</h2><p>Everything the agent has found, from your tracker. Update statuses in the Excel file, then reply to the tracker email.</p>
 <div class="pills" id="filters"></div><div class="card"><div class="tablewrap" id="jobs"></div></div>
@@ -111,8 +122,8 @@ async function api(url,body){
  catch{throw Object.assign(new Error('Could not reach the server. Is it running?'),{status:0})}
  const t=await r.text();let d;try{d=JSON.parse(t)}catch{d={error:t.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,200)||'Empty reply'}}
  if(!r.ok)throw Object.assign(new Error(d.error||'Error '+r.status),{status:r.status});return d}
-const TABS=[['today','Today'],['try','Try a job'],['jobs','Jobs'],['guide','How it works']];
-function show(id){TABS.forEach(([k])=>{$('#t-'+k).hidden=k!==id});[...$('#tabs').children].forEach(b=>b.setAttribute('aria-selected',b.dataset.k===id));if(id==='jobs')loadJobs()}
+const TABS=[['today','Today'],['try','Try a job'],['listings','Listings'],['jobs','Jobs'],['guide','How it works']];
+function show(id){TABS.forEach(([k])=>{$('#t-'+k).hidden=k!==id});[...$('#tabs').children].forEach(b=>b.setAttribute('aria-selected',b.dataset.k===id));if(id==='jobs')loadJobs();if(id==='listings'&&!listingRows)loadListings()}
 function boot(){$('#lock').hidden=true;$('#app').hidden=false;$('#tabs').hidden=false;
  $('#tabs').replaceChildren(...TABS.map(([k,l])=>el('button',{role:'tab','data-k':k,onclick:()=>show(k)},l)),el('button',{onclick:()=>{sessionStorage.clear();location.reload()}},'Lock'));
  show('today');loadStatus()}
@@ -159,6 +170,49 @@ $('#tryit').onclick=async()=>{const b=$('#tryit'),o=$('#tryout');if(!$('#advert'
    d.cover_letter?block('Cover letter (email) '+(d.subject?'with subject: '+d.subject:''),d.cover_letter):null,d.cv?block('Tailored CV',d.cv):null,
    el('p',{},'Models used: '+Object.entries(d.models||{}).map(([k,v])=>k+' '+v).join(', ')))}
  catch(e){o.replaceChildren(el('p',{class:'err',role:'alert'},'This failed: '+e.message))}b.disabled=false};
+let listingRows=null,listingFilter='All',listingLoading=false;
+function drawListings(data){
+ listingRows=data.rows||[];
+ const failures=(data.sources||[]).filter(s=>s.ok!=='yes');
+ const fallback=listingRows.filter(r=>r.method==='Keyword fallback').length;
+ $('#listings-summary').textContent=`${listingRows.length} current listing${listingRows.length===1?'':'s'}; ${listingRows.filter(r=>r.ats!=null).length} scored against ${data.cvCharacters} CV characters in ${data.assessmentBatches} AI batch${data.assessmentBatches===1?'':'es'}${fallback?`; ${fallback} used keyword-only fallback`:''}.${failures.length?' Source issues: '+failures.map(s=>`${s.source}: ${s.ok}`).join('; '):''}`;
+ const filters=[['All','all'],['ATS 70%+','strong'],['Could not score','error']];
+ $('#listing-filters').replaceChildren(...filters.map(([label,key])=>el('button',{'aria-pressed':String(listingFilter===key),onclick:()=>{listingFilter=key;renderListings()}},label)));
+ renderListings();
+}
+function renderListings(){
+ if(!listingRows)return;
+ const query=$('#listing-search').value.trim().toLowerCase();
+ const rows=listingRows.filter(r=>{
+  const text=[r.title,r.company,r.source,...(r.keywords||[])].join(' ').toLowerCase();
+  return (!query||text.includes(query))&&(listingFilter==='all'||listingFilter==='strong'&&(r.ats??0)>=70||listingFilter==='error'&&!!r.error);
+ }).sort((a,b)=>(b.ats??-1)-(a.ats??-1));
+ if(!rows.length){$('#listing-table').replaceChildren(el('p',{},listingRows.length?'No listings match these filters.':'No current listings were found.'));return}
+ $('#listing-table').replaceChildren(el('table',{},el('thead',{},el('tr',{},...['Job','Source','Fit / method','ATS coverage','Keyword evidence'].map(x=>el('th',{},x)))),
+  el('tbody',{},...rows.map(r=>{
+   const title=el('b',{},r.title||'Untitled listing');
+   const job=el('td',{},title,r.company?el('div',{},r.company):null,r.url&&/^https?:\/\//i.test(r.url)?el('div',{},el('a',{href:r.url,target:'_blank',rel:'noopener'},'Open listing')):null,r.error?el('div',{class:'err'},r.error):null);
+   const fit=el('td',{},r.fit==null?'N/A':r.method==='Keyword fallback'?`Keyword-only ${r.fit}%`:`${r.fit}/100`,
+    r.fallbackReason?el('small',{},`AI unavailable: ${r.fallbackReason}`):null);
+   const ats=r.ats==null?el('td',{},r.error?'Not scored':'No keywords found'):el('td',{},`${r.ats}%`,el('div',{class:'bar'},el('i',{style:`width:${r.ats}%`})));
+   const evidence=el('td',{},r.matched?.length?`In CV: ${r.matched.join(', ')}`:'No matched keywords',r.missing?.length?el('div',{},`Not found: ${r.missing.join(', ')}`):null,
+    r.mustHavesMissing?.length?el('div',{class:'err'},`Missing requirements: ${r.mustHavesMissing.join(', ')}`):null);
+   const reasons=Object.entries(r.reasons||{}).filter(([,v])=>v).map(([k,v])=>`${k}: ${v}`).join(' · ');
+   if(reasons) evidence.append(el('details',{},el('summary',{},'AI reasons'),el('p',{},reasons)));
+   return el('tr',{},job,el('td',{},r.source||''),fit,ats,evidence);
+  }))));
+}
+async function loadListings(){
+ if(listingLoading)return;
+ listingLoading=true;const button=$('#refresh-listings'),table=$('#listing-table');
+ button.disabled=true;$('#listings-summary').textContent='Loading all current sources and scoring the listings with AI (with keyword fallback if needed)...';
+ table.replaceChildren(el('p',{},'Fetching listings and checking CV keywords. This may take a little while.'));
+ try{drawListings(await api('/api/listings'))}
+ catch(e){listingRows=null;$('#listings-summary').textContent='';table.replaceChildren(el('p',{class:'err',role:'alert'},`Could not load listings: ${e.message}`))}
+ finally{listingLoading=false;button.disabled=false}
+}
+$('#refresh-listings').onclick=loadListings;
+$('#listing-search').addEventListener('input',renderListings);
 let rows=[],filter='All';
 async function loadJobs(){const box=$('#jobs');box.replaceChildren(el('p',{},'Loading your tracker...'));
  try{rows=(await api('/api/jobs')).rows;drawJobs()}catch(e){box.replaceChildren(el('p',{class:'err'},e.message))}}
